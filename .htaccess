@@ -1,0 +1,54 @@
+# =====================================================================
+# Root .htaccess — StackCP chroot: docroot = FTP root.
+# =====================================================================
+
+Options -Indexes -MultiViews
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # ─── 1) Forza HTTPS ───
+    RewriteCond %{HTTPS} !=on
+    RewriteCond %{HTTP:X-Forwarded-Proto} !https
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+    # ─── 2) Blocca path sensibili ───
+    RewriteRule ^\.env(\..*)?$ - [F,L]
+    RewriteRule ^\.git - [F,L]
+    RewriteRule ^src/      - [F,L]
+    RewriteRule ^config/   - [F,L]
+    RewriteRule ^views/    - [F,L]
+    RewriteRule ^storage/  - [F,L]
+    RewriteRule ^database/ - [F,L]
+    RewriteRule ^vendor/   - [F,L]
+    RewriteRule ^tests/    - [F,L]
+    RewriteRule ^_AI_CONTEXT/ - [F,L]
+    RewriteRule ^composer\.(json|lock|phar)$ - [F,L]
+    RewriteRule \.(md|log|sql|ini|lock|yml|yaml|sh|bat)$ - [F,L]
+
+    # ─── 3) Root path → front controller ───
+    RewriteRule ^$ public/index.php [L]
+
+    # ─── 4) Asset statici sotto public/ ───
+    RewriteCond %{DOCUMENT_ROOT}/public%{REQUEST_URI} -f
+    RewriteRule ^(.+)$ public/$1 [L]
+
+    # ─── 5) Front controller per tutto il resto ───
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^ public/index.php [QSA,L]
+</IfModule>
+
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "DENY"
+    Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+    Header unset X-Powered-By
+    Header always unset Server
+</IfModule>
+
+<FilesMatch "(^\.env|^\.git|composer\.(json|lock|phar)|\.md$|\.log$|\.sql$|\.ini$|\.lock$|\.yml$|\.yaml$|\.sh$|\.bat$|^\.htaccess|^\.htpasswd|^\.user\.ini|^\.gitignore|^\.gitkeep)">
+    Require all denied
+</FilesMatch>
+
+ErrorDocument 403 "Forbidden"

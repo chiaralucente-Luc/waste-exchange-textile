@@ -1,0 +1,14 @@
+# Nessuna esecuzione codice in uploads/
+<FilesMatch "\.(php|phtml|php3|php4|php5|php7|php8|phar|pl|py|jsp|asp|aspx|sh|cgi|htm|html)$">
+    Require all denied
+</FilesMatch>
+Options -ExecCGI -Indexes
+SetHandler default-handler
+RemoveHandler .php .phtml .phar
+RemoveType .php .phtml .phar
+
+# Solo immagini servite con corretto MIME
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set Content-Disposition "inline"
+</IfModule>
